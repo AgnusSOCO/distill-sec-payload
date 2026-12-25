@@ -1,5 +1,5 @@
 #!/bin/bash
-# Headless security-LoRA — runs on axolotlai/axolotl image (everything preinstalled)
+# Full headless pipeline: train -> merge -> GGUF quantize -> serve results
 exec > /root/run.log 2>&1; set -x
 cd /root
 mkdir -p /root/data /root/out
@@ -14,8 +14,10 @@ cp /root/payload/axolotl.yaml /root/
 echo "=== weights download ==="
 hf download HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive 2>&1 | tail -n3 || huggingface-cli download HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive 2>&1 | tail -n3
 echo "=== TRAINING START ==="
-axolotl train /root/axolotl.yaml 2>&1
-echo "=== TRAINING DONE — packaging ==="
-cd /root/out && tar czf adapter.tar.gz security-lora/ && ls -la adapter.tar.gz
-echo "=== RESULTS READY at /out/adapter.tar.gz ==="
+axolotl train /root/axolotl.yaml 2>&1 | tail -n 200
+echo "=== TRAINING DONE — packaging adapter ==="
+cd /root/out && tar czf adapter.tar.gz security-lora/ 2>/dev/null && ls -la adapter.tar.gz
+echo "=== MERGE + QUANTIZE ==="
+bash /root/payload/finalize.sh 2>&1 | tail -n 100
+echo "=== RESULTS READY: /out/adapter.tar.gz + /out/qwen36-security-IQ3_XS.gguf ==="
 sleep infinity
