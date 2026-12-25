@@ -103,7 +103,23 @@ model = AutoModelForCausalLM.from_pretrained(BASE, quantization_config=bnb,
 results = {"config": "4bit nf4, greedy decode, temp=0"}
 results["base"] = run_battery(model, "base-heretic")
 print("attaching adapter...", flush=True)
+# remap adapter keys: trained under VL wrapper (model.language_model), must
+# match CausalLM text layout (model.layers) + add .default adapter-name segment
+from safetensors.torch import load_file, save_file
+sd = load_file(f"{ADAPTER}/adapter_model.safetensors")
+remapped = {}
+for k, v in sd.items():
+    nk = k.replace("model.language_model.layers", "model.layers")
+    nk = re.sub(r"lora_(A|B)\.weight$", r"lora_\1.default.weight", nk)
+    remapped[nk] = v
+save_file(remapped, f"{ADAPTER}/adapter_remapped.safetensors")
+import shutil
+shutil.copy(f"{ADAPTER}/adapter_remapped.safetensors", f"{ADAPTER}/adapter_model.safetensors")
 model = PeftModel.from_pretrained(model, ADAPTER)
+# verify: how many lora params actually bound?
+bound = sum(1 for n,_ in model.named_parameters() if 'lora' in n)
+print(f"VERIFY: {bound} lora params bound to model", flush=True)
+assert bound > 0, "ADAPTER KEYS DID NOT BIND — naming still wrong"
 results["adapted"] = run_battery(model, "heretic+security-lora")
 json.dump(results, open(OUT,"w"), indent=2)
 print("BENCH-COMPLETE -> /out/bench_results.json", flush=True)
