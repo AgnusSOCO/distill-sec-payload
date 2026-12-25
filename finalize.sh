@@ -9,12 +9,12 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 base = AutoModelForCausalLM.from_pretrained(
-    "HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive",
+    "Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16",
     torch_dtype=torch.bfloat16, device_map="cpu", trust_remote_code=True)
 model = PeftModel.from_pretrained(base, "/root/out/security-lora")
 merged = model.merge_and_unload()
 merged.save_pretrained("/root/out/merged", safe_serialization=True)
-tok = AutoTokenizer.from_pretrained("HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive", trust_remote_code=True)
+tok = AutoTokenizer.from_pretrained("Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16", trust_remote_code=True)
 tok.save_pretrained("/root/out/merged")
 print("MERGED-OK")
 PY

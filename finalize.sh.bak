@@ -4,7 +4,7 @@
 set -ex
 cd /root
 # 1. merge adapter into bf16 base weights
-python3 - <<'PY'
+/root/venv/bin/python - <<'PY'
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
@@ -20,8 +20,8 @@ print("MERGED-OK")
 PY
 # 2. GGUF convert + quantize (llama.cpp freshly cloned)
 git clone --depth 1 https://github.com/ggml-org/llama.cpp /root/llama.cpp
-pip install -r /root/llama.cpp/requirements.txt 2>/dev/null | tail -n1
-python3 /root/llama.cpp/convert_hf_to_gguf.py /root/out/merged --outfile /root/out/merged-f16.gguf --outtype f16
+/root/venv/bin/pip install -r /root/llama.cpp/requirements.txt 2>/dev/null | tail -n1
+/root/venv/bin/python /root/llama.cpp/convert_hf_to_gguf.py /root/out/merged --outfile /root/out/merged-f16.gguf --outtype f16
 cmake -B /root/llama.cpp/build -S /root/llama.cpp && cmake --build /root/llama.cpp/build -j --target llama-quantize 2>&1 | tail -n2
 # imatrix-less IQ3_XS is fine — matches serving quant class of the current offline brain
 /root/llama.cpp/build/bin/llama-quantize /root/out/merged-f16.gguf /root/out/qwen36-security-IQ3_XS.gguf IQ3_XS

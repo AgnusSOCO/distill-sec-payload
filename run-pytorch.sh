@@ -5,7 +5,9 @@ cd /root
 mkdir -p /root/data /root/out
 nohup python3 -m http.server 8080 --directory /root > /dev/null 2>&1 &
 export PATH=/usr/local/bin:/opt/conda/bin:$PATH
-export HF_HUB_ENABLE_HF_TRANSFER=1
+export HF_HUB_ENABLE_HF_TRANSFER=0
+export HF_HUB_DISABLE_XET=1
+export PATH="/root/venv/bin:$PATH"
 python3 -m pip install -q uv 2>&1 | tail -n1
 uv venv /root/venv --python 3.12 --seed 2>&1 | tail -n2
 VPIP="/root/venv/bin/pip"
@@ -16,7 +18,7 @@ git clone --depth 1 https://github.com/AgnusSOCO/distill-sec-payload.git /root/p
 cp /root/payload/train.jsonl /root/data/
 cp /root/payload/axolotl-sdpa.yaml /root/axolotl.yaml
 echo "=== weights download ==="
-/root/venv/bin/hf download HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive 2>&1 | tail -n3
+/root/venv/bin/hf download Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16 2>&1 | tail -n3
 echo "=== TRAINING START ==="
 /root/venv/bin/axolotl train /root/axolotl.yaml 2>&1 | tail -n 200
 echo "=== TRAINING DONE — packaging adapter ==="

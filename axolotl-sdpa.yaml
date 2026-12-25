@@ -1,5 +1,5 @@
 # Qwen3.6-35B-A3B uncensored — security LoRA on A100-80GB
-base_model: HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive
+base_model: Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16
 model_type: AutoModelForCausalLM
 tokenizer_type: AutoTokenizer
 trust_remote_code: true
