@@ -12,7 +12,7 @@ python3 -m pip install -q uv 2>&1 | tail -n1
 uv venv /root/venv --python 3.12 --seed 2>&1 | tail -n2
 VPIP="/root/venv/bin/pip"
 $VPIP install -q hf_transfer torch --index-url https://download.pytorch.org/whl/cu124 2>&1 | tail -n2 || $VPIP install -q hf_transfer torch 2>&1 | tail -n2
-$VPIP install --no-cache-dir axolotl bitsandbytes accelerate peft deepspeed "huggingface_hub[cli]" 2>&1 | tail -n4
+$VPIP install --no-cache-dir axolotl bitsandbytes accelerate peft deepspeed torchvision qwen-vl-utils "huggingface_hub[cli]" 2>&1 | tail -n4
 /root/venv/bin/python -c "import torch, axolotl; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())" || echo DEPS-FAILED
 git clone --depth 1 https://github.com/AgnusSOCO/distill-sec-payload.git /root/payload
 cp /root/payload/train.jsonl /root/data/
@@ -30,6 +30,6 @@ fi
 echo "=== TRAINING DONE — packaging adapter ==="
 cd /root/out && tar czf adapter.tar.gz security-lora/ 2>/dev/null && ls -la adapter.tar.gz
 echo "=== MERGE + QUANTIZE ==="
-PATH="/root/venv/bin:$PATH" curl -sL https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/main/finalize.sh -o /root/finalize.sh && bash /root/finalize.sh 2>&1 | tail -n 100
+curl -sL https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/main/finalize.sh -o /root/finalize.sh && PATH="/root/venv/bin:$PATH" bash /root/finalize.sh 2>&1 | tail -n 100
 echo "=== RESULTS READY: /out/adapter.tar.gz + /out/qwen36-security-IQ3_XS.gguf ==="
 sleep infinity
