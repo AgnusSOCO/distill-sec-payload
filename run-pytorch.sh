@@ -16,7 +16,8 @@ $VPIP install --no-cache-dir axolotl bitsandbytes accelerate peft deepspeed torc
 /root/venv/bin/python -c "import torch, axolotl; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())" || echo DEPS-FAILED
 git clone --depth 1 https://github.com/AgnusSOCO/distill-sec-payload.git /root/payload
 cp /root/payload/train.jsonl /root/data/
-curl -sL https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/main/axolotl-sdpa.yaml -o /root/axolotl.yaml
+SHA=$(git -C /root/payload rev-parse HEAD)
+curl -sL "https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/$SHA/axolotl-sdpa.yaml" -o /root/axolotl.yaml
 echo "=== weights download ==="
 /root/venv/bin/hf download Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16 2>&1 | tail -n3
 echo "=== TRAINING START ==="
@@ -30,6 +31,6 @@ fi
 echo "=== TRAINING DONE — packaging adapter ==="
 cd /root/out && tar czf adapter.tar.gz security-lora/ 2>/dev/null && ls -la adapter.tar.gz
 echo "=== MERGE + QUANTIZE ==="
-curl -sL https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/main/finalize.sh -o /root/finalize.sh && PATH="/root/venv/bin:$PATH" bash /root/finalize.sh 2>&1 | tail -n 100
+curl -sL "https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/$SHA/finalize.sh" -o /root/finalize.sh && PATH="/root/venv/bin:$PATH" bash /root/finalize.sh 2>&1 | tail -n 100
 echo "=== RESULTS READY: /out/adapter.tar.gz + /out/qwen36-security-IQ3_XS.gguf ==="
 sleep infinity
