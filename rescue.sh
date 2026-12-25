@@ -1,7 +1,7 @@
 #!/bin/bash
 # rescue conversion pipeline: pull merged/ from instance 1, convert+quantize with pinned env
 # observability: status file updated in /root/out at every stage
-set -x
+set -ex
 mkdir -p /root/out/merged /root/work
 echo "stage: boot $(date -u)" > /root/out/status.txt
 nohup python3 -m http.server 8080 --directory /root > /dev/null 2>&1 &
@@ -14,6 +14,7 @@ echo "stage: torch-cpu installed" > /root/out/status.txt
 git clone https://github.com/ggml-org/llama.cpp /root/llama.cpp
 cd /root/llama.cpp && git checkout 26d4e03 2>/dev/null || echo "warn: using master HEAD"
 /root/venv/bin/pip install -q -r /root/llama.cpp/requirements.txt 2>&1 | tail -n1
+/root/venv/bin/pip install -q -U 'transformers>=5.27.1' 2>&1 | tail -n1
 echo "stage: converter ready" > /root/out/status.txt
 
 SRC="http://184.105.255.231:27128/out/merged"
@@ -27,7 +28,11 @@ ls -la /root/out/merged/ > /root/out/shards.list
 echo "stage: download complete $(du -sh /root/out/merged | cut -f1)" > /root/out/status.txt
 
 echo "stage: converting f16" > /root/out/status.txt
-/root/venv/bin/python /root/llama.cpp/convert_hf_to_gguf.py /root/out/merged --outfile /root/work/merged-f16.gguf --outtype f16 2>&1 | tail -n 5
+if ! /root/venv/bin/python /root/llama.cpp/convert_hf_to_gguf.py /root/out/merged --outfile /root/work/merged-f16.gguf --outtype f16 > /root/out/convert.log 2>&1; then
+  echo "stage: CONVERSION-FAILED" > /root/out/status.txt
+  tail -n 30 /root/out/convert.log
+  sleep infinity
+fi
 python3 -c "
 import struct
 with open('/root/work/merged-f16.gguf','rb') as f: magic=f.read(4)
@@ -37,7 +42,10 @@ print('F16-VALID')" >> /root/out/status.txt 2>&1 || echo "stage: CONVERSION-FAIL
 echo "stage: building quantize" > /root/out/status.txt
 cmake -B /root/llama.cpp/build -S /root/llama.cpp > /dev/null 2>&1 && cmake --build /root/llama.cpp/build -j --target llama-quantize 2>&1 | tail -n1
 echo "stage: quantizing IQ3_XS" > /root/out/status.txt
-/root/llama.cpp/build/bin/llama-quantize /root/work/merged-f16.gguf /root/out/qwen36-sec-r2-IQ3_XS.gguf IQ3_XS 2>&1 | tail -n3
+if ! /root/llama.cpp/build/bin/llama-quantize /root/work/merged-f16.gguf /root/out/qwen36-sec-r2-IQ3_XS.gguf IQ3_XS > /root/out/quantize.log 2>&1; then
+  echo "stage: QUANTIZE-FAILED" > /root/out/status.txt
+  sleep infinity
+fi
 ls -la /root/out/*.gguf 2>/dev/null
 echo "stage: COMPLETE" > /root/out/status.txt
 sleep infinity
