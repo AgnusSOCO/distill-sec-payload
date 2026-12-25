@@ -1,0 +1,59 @@
+# Qwen3.6-35B-A3B uncensored — security LoRA on A100-80GB
+base_model: HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive
+model_type: AutoModelForCausalLM
+tokenizer_type: AutoTokenizer
+trust_remote_code: true
+
+load_in_8bit: false
+load_in_4bit: true
+bnb_config_kwargs:
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_compute_dtype: bfloat16
+  bnb_4bit_use_double_quant: true
+
+adapter: qlora
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+datasets:
+  - path: /root/data/train.jsonl
+    type: chat_template
+    field_messages: messages
+    message_field_role: role
+    message_field_content: content
+val_set_size: 0
+output_dir: /root/out/security-lora
+
+sequence_len: 1024
+sample_packing: true
+pad_to_sequence_len: true
+
+gradient_accumulation_steps: 8
+micro_batch_size: 1
+num_epochs: 2
+optimizer: adamw_bnb_8bit
+lr_scheduler: cosine
+learning_rate: 3e-5
+warmup_steps: 50
+
+bf16: true
+tf32: true
+gradient_checkpointing: true
+flash_attention: true
+
+logging_steps: 10
+saves_per_epoch: 2
+save_safetensors: true
+weight_tying: false
+special_tokens:
+  pad_token: "<|endoftext|>"
