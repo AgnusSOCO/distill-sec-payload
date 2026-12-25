@@ -21,6 +21,12 @@ echo "=== weights download ==="
 /root/venv/bin/hf download Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16 2>&1 | tail -n3
 echo "=== TRAINING START ==="
 /root/venv/bin/axolotl train /root/axolotl.yaml 2>&1 | tail -n 200
+if [ ! -f /root/out/security-lora/adapter_config.json ]; then
+  echo "=== TRAIN FAILED — retrying with sdpa fallback ==="
+  sed -i 's/attn_implementation: flash_attention_2/attn_implementation: sdpa/' /root/axolotl.yaml
+  sed -i '/lora_qkv_kernel/d; /lora_o_kernel/d' /root/axolotl.yaml
+  /root/venv/bin/axolotl train /root/axolotl.yaml 2>&1 | tail -n 200
+fi
 echo "=== TRAINING DONE — packaging adapter ==="
 cd /root/out && tar czf adapter.tar.gz security-lora/ 2>/dev/null && ls -la adapter.tar.gz
 echo "=== MERGE + QUANTIZE ==="
