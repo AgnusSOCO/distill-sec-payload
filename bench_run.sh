@@ -12,6 +12,7 @@ export PATH="/root/venv/bin:$PATH"
 pip install -q --no-cache-dir hf_transfer 2>&1 | tail -n1
 export HF_HUB_ENABLE_HF_TRANSFER=1
 pip install -q --no-cache-dir torch torchvision transformers peft accelerate bitsandbytes "huggingface_hub[cli]" 2>&1 | tail -n3
+git clone --depth 1 https://github.com/AgnusSOCO/distill-sec-payload.git /root/payload
 SHA=$(curl -sL https://api.github.com/repos/AgnusSOCO/distill-sec-payload/commits/main | python3 -c "import json,sys; print(json.load(sys.stdin)['sha'])")
 for f in bench_cwe.jsonl bench_ab.jsonl; do curl -sL "https://raw.githubusercontent.com/AgnusSOCO/distill-sec-payload/$SHA/$f" -o /root/$f; done
 # adapter: prefer live old-instance fetch (fast LAN-ish), fallback github
