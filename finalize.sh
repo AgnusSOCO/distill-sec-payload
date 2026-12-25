@@ -6,9 +6,9 @@ cd /root
 # 1. merge adapter into bf16 base weights
 /root/venv/bin/python - <<'PY'
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForImageTextToText, AutoTokenizer
 from peft import PeftModel
-base = AutoModelForCausalLM.from_pretrained(
+base = AutoModelForImageTextToText.from_pretrained(
     "Youssofal/Qwen3.6-35B-A3B-Abliterated-Heretic-BF16",
     torch_dtype=torch.bfloat16, device_map="cpu", trust_remote_code=True)
 model = PeftModel.from_pretrained(base, "/root/out/security-lora")
