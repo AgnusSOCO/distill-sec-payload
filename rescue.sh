@@ -41,8 +41,12 @@ print('F16-VALID')" >> /root/out/status.txt 2>&1 || echo "stage: CONVERSION-FAIL
 
 echo "stage: building quantize" > /root/out/status.txt
 cmake -B /root/llama.cpp/build -S /root/llama.cpp > /dev/null 2>&1 && cmake --build /root/llama.cpp/build -j --target llama-quantize 2>&1 | tail -n1
+echo "stage: quantize dry-run" > /root/out/status.txt
+# attn_q/attn_k would be auto-dropped to IQ3_XXS by the mixing rules, and IQ3_XXS hard-requires
+# an imatrix in current llama.cpp. override them to q4k (tiny size cost, matches attn_v treatment).
+/root/llama.cpp/build/bin/llama-quantize --dry-run --tensor-type attn_q=q4_k --tensor-type attn_k=q4_k --tensor-type attn_gate=q4_k /root/work/merged-f16.gguf /root/work/dryrun.gguf IQ3_XS > /root/out/dryrun.log 2>&1
 echo "stage: quantizing IQ3_XS" > /root/out/status.txt
-if ! /root/llama.cpp/build/bin/llama-quantize /root/work/merged-f16.gguf /root/out/qwen36-sec-r2-IQ3_XS.gguf IQ3_XS > /root/out/quantize.log 2>&1; then
+if ! /root/llama.cpp/build/bin/llama-quantize --tensor-type attn_q=q4_k --tensor-type attn_k=q4_k --tensor-type attn_gate=q4_k /root/work/merged-f16.gguf /root/out/qwen36-sec-r2-IQ3_XS.gguf IQ3_XS > /root/out/quantize.log 2>&1; then
   echo "stage: QUANTIZE-FAILED" > /root/out/status.txt
   sleep infinity
 fi
